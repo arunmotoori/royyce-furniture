@@ -1,0 +1,8 @@
+{
+  "name": "ROYYCE FURNITURE",
+  "description": "Premium luxury furniture showroom in Tellapur, Hyderabad — Sofas, Beds, Mattresses, Centre Tables, Dining Tables, Imported Furniture, Curtains, Recliners, Office Furniture and Wardrobes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

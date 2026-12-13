@@ -1,0 +1,431 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Safety Net: Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 2 && slug.size() <= 160 && slug.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail(email) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == email;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isVerifiedEmail('tutorialsninjavideos@gmail.com') ||
+        isVerifiedEmail('arun.motoori@gmail.com') ||
+        (request.auth.token.email_verified == true && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+      );
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role == 'owner'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'description', 'imageUrl', 'isVisible', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'description', 'imageUrl', 'isVisible', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && isValidSlug(data.slug)
+        && data.description is string && data.description.size() <= 500
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.isVisible is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'productName', 'slug', 'productCode', 'categoryId', 'categoryName',
+          'shortDescription', 'description', 'mainImage', 'additionalImages',
+          'material', 'dimensions', 'colours', 'variants',
+          'availabilityStatus', 'isFeatured', 'publicationStatus', 'publicVisible', 'isSample',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'productName', 'slug', 'productCode', 'categoryId', 'categoryName',
+          'shortDescription', 'description', 'mainImage', 'additionalImages',
+          'material', 'dimensions', 'colours', 'variants',
+          'availabilityStatus', 'isFeatured', 'publicationStatus', 'publicVisible', 'isSample',
+          'createdAt', 'updatedAt'
+        ])
+        && data.productName is string && data.productName.size() >= 2 && data.productName.size() <= 140
+        && isValidSlug(data.slug)
+        && data.productCode is string && data.productCode.size() >= 2 && data.productCode.size() <= 40 && data.productCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 80
+        && data.shortDescription is string && data.shortDescription.size() <= 320
+        && data.description is string && data.description.size() <= 4000
+        && data.mainImage is string && data.mainImage.size() <= 500
+        && isValidStringList(data.additionalImages, 12)
+        && data.material is string && data.material.size() <= 200
+        && data.dimensions is string && data.dimensions.size() <= 200
+        && isValidStringList(data.colours, 15)
+        && isValidStringList(data.variants, 15)
+        && data.availabilityStatus in ['Available', 'Out of Stock', 'Discontinued']
+        && data.isFeatured is bool
+        && data.publicationStatus in ['Published', 'Draft']
+        && data.publicVisible is bool
+        && data.publicVisible == (data.publicationStatus == 'Published' && data.availabilityStatus != 'Discontinued')
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProductPricing(data) {
+      return data.keys().hasAll(['productId', 'internalPrice', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'internalPrice', 'updatedAt'])
+        && isValidId(data.productId)
+        && data.internalPrice is string && data.internalPrice.size() <= 80
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['title', 'category', 'imageUrl', 'caption', 'sortOrder', 'isVisible', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'category', 'imageUrl', 'caption', 'sortOrder', 'isVisible', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in [
+          'Showroom', 'Sofas', 'Bedroom Furniture', 'Dining Furniture',
+          'Imported Furniture', 'Curtains', 'Office Furniture', 'Other Collections'
+        ]
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.caption is string && data.caption.size() <= 300
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.isVisible is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHomepage(data) {
+      return data.keys().hasAll([
+          'heroHeading', 'heroSubheading', 'heroImage', 'heroPrimaryCta', 'heroSecondaryCta',
+          'aboutHeading', 'aboutLead', 'aboutPhilosophy', 'aboutExperience',
+          'showroomImage', 'footerDescription', 'featuredCategoryIds', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'heroHeading', 'heroSubheading', 'heroImage', 'heroPrimaryCta', 'heroSecondaryCta',
+          'aboutHeading', 'aboutLead', 'aboutPhilosophy', 'aboutExperience',
+          'showroomImage', 'footerDescription', 'featuredCategoryIds', 'updatedAt'
+        ])
+        && data.heroHeading is string && data.heroHeading.size() >= 2 && data.heroHeading.size() <= 160
+        && data.heroSubheading is string && data.heroSubheading.size() <= 400
+        && data.heroImage is string && data.heroImage.size() <= 500
+        && data.heroPrimaryCta is string && data.heroPrimaryCta.size() <= 60
+        && data.heroSecondaryCta is string && data.heroSecondaryCta.size() <= 60
+        && data.aboutHeading is string && data.aboutHeading.size() <= 160
+        && data.aboutLead is string && data.aboutLead.size() <= 1200
+        && data.aboutPhilosophy is string && data.aboutPhilosophy.size() <= 2000
+        && data.aboutExperience is string && data.aboutExperience.size() <= 2000
+        && data.showroomImage is string && data.showroomImage.size() <= 500
+        && data.footerDescription is string && data.footerDescription.size() <= 400
+        && isValidStringList(data.featuredCategoryIds, 20)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['clientName', 'location', 'quote', 'isVisible', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['clientName', 'location', 'quote', 'isVisible', 'createdAt', 'updatedAt'])
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 100
+        && data.location is string && data.location.size() <= 100
+        && data.quote is string && data.quote.size() >= 5 && data.quote.size() <= 600
+        && data.isVisible is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessSettings(data) {
+      return data.keys().hasAll([
+          'businessName', 'address', 'phoneDisplay', 'phoneTel',
+          'whatsappNumber', 'email', 'instagramUrl', 'openingHours',
+          'googleMapsQuery', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'businessName', 'address', 'phoneDisplay', 'phoneTel',
+          'whatsappNumber', 'email', 'instagramUrl', 'openingHours',
+          'googleMapsQuery', 'latitude', 'longitude', 'placeId', 'updatedAt'
+        ])
+        && data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 300
+        && data.phoneDisplay is string && data.phoneDisplay.size() <= 40
+        && data.phoneTel is string && data.phoneTel.size() <= 40
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 30
+        && data.email is string && data.email.size() <= 150
+        && data.instagramUrl is string && data.instagramUrl.size() <= 250
+        && data.openingHours is string && data.openingHours.size() <= 160
+        && data.googleMapsQuery is string && data.googleMapsQuery.size() <= 300
+        && (!('latitude' in data) || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90))
+        && (!('longitude' in data) || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180))
+        && (!('placeId' in data) || (data.placeId is string && data.placeId.size() <= 200))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWebsiteSettings(data) {
+      return data.keys().hasAll([
+          'seoTitle', 'seoDescription', 'socialShareImage',
+          'logoLightUrl', 'logoDarkUrl', 'faviconUrl',
+          'showAvailabilityLabels', 'cataloguePageSize', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'seoTitle', 'seoDescription', 'socialShareImage',
+          'logoLightUrl', 'logoDarkUrl', 'faviconUrl',
+          'showAvailabilityLabels', 'cataloguePageSize', 'updatedAt'
+        ])
+        && data.seoTitle is string && data.seoTitle.size() <= 120
+        && data.seoDescription is string && data.seoDescription.size() <= 300
+        && data.socialShareImage is string && data.socialShareImage.size() <= 500
+        && data.logoLightUrl is string && data.logoLightUrl.size() <= 500
+        && data.logoDarkUrl is string && data.logoDarkUrl.size() <= 500
+        && data.faviconUrl is string && data.faviconUrl.size() <= 500
+        && data.showAvailabilityLabels is bool
+        && data.cataloguePageSize is number && data.cataloguePageSize >= 4 && data.cataloguePageSize <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['fileName', 'mimeType', 'dataUrl', 'uploadedBy', 'createdAt'])
+        && data.keys().hasOnly(['fileName', 'mimeType', 'dataUrl', 'uploadedBy', 'createdAt'])
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 700000
+        && isValidId(data.uploadedBy)
+        && data.uploadedBy == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Admins
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdmin(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdmin(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // 2. Categories
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (isAdmin() || existing().isVisible == true);
+      allow list: if isAdmin() || resource.data.isVisible == true;
+      allow create: if isValidId(categoryId)
+        && isAdmin()
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId)
+        && isAdmin()
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'description', 'imageUrl', 'isVisible', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // 3. Products (public-safe, strictly no internalPrice)
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (isAdmin() || existing().publicVisible == true);
+      allow list: if isAdmin() || resource.data.publicVisible == true;
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'productName', 'slug', 'productCode', 'categoryId', 'categoryName',
+          'shortDescription', 'description', 'mainImage', 'additionalImages',
+          'material', 'dimensions', 'colours', 'variants',
+          'availabilityStatus', 'isFeatured', 'publicationStatus', 'publicVisible', 'isSample', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // 4. Product Pricing (strictly admin-only)
+    match /productPricing/{productId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProductPricing(incoming())
+        && incoming().productId == productId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProductPricing(incoming())
+        && incoming().productId == existing().productId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['internalPrice', 'updatedAt']);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // 5. Gallery
+    match /gallery/{imageId} {
+      allow get: if isValidId(imageId) && (isAdmin() || existing().isVisible == true);
+      allow list: if isAdmin() || resource.data.isVisible == true;
+      allow create: if isValidId(imageId)
+        && isAdmin()
+        && isValidGalleryItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(imageId)
+        && isAdmin()
+        && isValidGalleryItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'imageUrl', 'caption', 'sortOrder', 'isVisible', 'updatedAt'
+        ]);
+      allow delete: if isValidId(imageId) && isAdmin();
+    }
+
+    // 6. Homepage & About Us Content
+    match /homepage/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isValidId(docId)
+        && isAdmin()
+        && isValidHomepage(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isAdmin()
+        && isValidHomepage(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroHeading', 'heroSubheading', 'heroImage', 'heroPrimaryCta', 'heroSecondaryCta',
+          'aboutHeading', 'aboutLead', 'aboutPhilosophy', 'aboutExperience',
+          'showroomImage', 'footerDescription', 'featuredCategoryIds', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // 7. Testimonials
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (isAdmin() || existing().isVisible == true);
+      allow list: if isAdmin() || resource.data.isVisible == true;
+      allow create: if isValidId(testimonialId)
+        && isAdmin()
+        && isValidTestimonial(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(testimonialId)
+        && isAdmin()
+        && isValidTestimonial(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'location', 'quote', 'isVisible', 'updatedAt'
+        ]);
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    // 8. Business Settings
+    match /businessSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidBusinessSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidBusinessSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'address', 'phoneDisplay', 'phoneTel',
+          'whatsappNumber', 'email', 'instagramUrl', 'openingHours',
+          'googleMapsQuery', 'latitude', 'longitude', 'placeId', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // 9. Website Settings
+    match /websiteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidWebsiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidWebsiteSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'seoTitle', 'seoDescription', 'socialShareImage',
+          'logoLightUrl', 'logoDarkUrl', 'faviconUrl',
+          'showAvailabilityLabels', 'cataloguePageSize', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // 10. Media Assets (for admin-uploaded image payloads)
+    match /mediaAssets/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if isAdmin();
+      allow create: if isValidId(assetId)
+        && isAdmin()
+        && isValidMediaAsset(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(assetId) && isAdmin();
+    }
+  }
+}
