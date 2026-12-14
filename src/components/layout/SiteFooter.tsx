@@ -72,6 +72,11 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link to="/blog" className="hover:text-[#D6BD7C] transition-colors">
+                  Journal &amp; Blogs
+                </Link>
+              </li>
+              <li>
                 <Link to="/contact" className="hover:text-[#D6BD7C] transition-colors">
                   Contact &amp; Location
                 </Link>

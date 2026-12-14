@@ -232,6 +232,35 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'category', 'excerpt', 'content',
+          'coverImage', 'authorName', 'readTime', 'tags',
+          'publicationStatus', 'isFeatured', 'publishedDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'category', 'excerpt', 'content',
+          'coverImage', 'authorName', 'readTime', 'tags',
+          'publicationStatus', 'isFeatured', 'publishedDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && isValidSlug(data.slug)
+        && data.category in ['Interior Design', 'Furniture Care', 'Buying Guides', 'Showroom News']
+        && data.excerpt is string && data.excerpt.size() <= 400
+        && data.content is string && data.content.size() >= 10 && data.content.size() <= 15000
+        && data.coverImage is string && data.coverImage.size() <= 500
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.readTime is string && data.readTime.size() >= 1 && data.readTime.size() <= 40
+        && isValidStringList(data.tags, 10)
+        && data.publicationStatus in ['Published', 'Draft']
+        && data.isFeatured is bool
+        && data.publishedDate is string && data.publishedDate.size() >= 4 && data.publishedDate.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     // 1. Admins
@@ -426,6 +455,28 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(assetId) && isAdmin();
+    }
+
+    // 11. Blogs / Showroom Journal
+    match /blogs/{blogId} {
+      allow get: if isValidId(blogId) && (isAdmin() || existing().publicationStatus == 'Published');
+      allow list: if isAdmin() || resource.data.publicationStatus == 'Published';
+      allow create: if isValidId(blogId)
+        && isAdmin()
+        && isValidBlogPost(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(blogId)
+        && isAdmin()
+        && isValidBlogPost(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'excerpt', 'content',
+          'coverImage', 'authorName', 'readTime', 'tags',
+          'publicationStatus', 'isFeatured', 'publishedDate', 'updatedAt'
+        ]);
+      allow delete: if isValidId(blogId) && isAdmin();
     }
   }
 }

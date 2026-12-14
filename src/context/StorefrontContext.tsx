@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import {
+  DEFAULT_BLOG_POSTS,
   DEFAULT_BUSINESS_SETTINGS,
   DEFAULT_CATEGORIES,
   DEFAULT_GALLERY_ITEMS,
@@ -11,6 +12,7 @@ import {
 import { db, testFirestoreConnection } from '../lib/firebase';
 import { resolveMediaUrl } from '../lib/mediaUpload';
 import {
+  BlogPost,
   BusinessSettings,
   Category,
   GalleryItem,
@@ -25,6 +27,7 @@ interface StorefrontContextValue {
   categories: Category[];
   products: Product[];
   gallery: GalleryItem[];
+  blogs: BlogPost[];
   homepage: HomepageContent;
   business: BusinessSettings;
   website: WebsiteSettings;
@@ -32,6 +35,7 @@ interface StorefrontContextValue {
   hasLiveCategories: boolean;
   hasLiveProducts: boolean;
   hasLiveGallery: boolean;
+  hasLiveBlogs: boolean;
 }
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
@@ -41,6 +45,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   const [liveCategories, setLiveCategories] = useState<Category[] | null>(null);
   const [liveProducts, setLiveProducts] = useState<Product[] | null>(null);
   const [liveGallery, setLiveGallery] = useState<GalleryItem[] | null>(null);
+  const [liveBlogs, setLiveBlogs] = useState<BlogPost[] | null>(null);
   const [hasHomepageDoc, setHasHomepageDoc] = useState(false);
   const [homepage, setHomepage] = useState<HomepageContent>(DEFAULT_HOMEPAGE_CONTENT);
   const [business, setBusiness] = useState<BusinessSettings>(DEFAULT_BUSINESS_SETTINGS);
@@ -162,6 +167,22 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       (err) => console.error('Testimonials listener error:', err)
     );
 
+    const blogsQuery = query(
+      collection(db, 'blogs'),
+      where('publicationStatus', '==', 'Published'),
+      limit(60)
+    );
+    const unsubBlogs = onSnapshot(
+      blogsQuery,
+      (snap) => {
+        const rows = snap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<BlogPost, 'id'>) }))
+          .sort((a, b) => (b.publishedDate || '').localeCompare(a.publishedDate || ''));
+        setLiveBlogs(rows);
+      },
+      (err) => console.error('Blogs listener error:', err)
+    );
+
     return () => {
       unsubCategories();
       unsubProducts();
@@ -170,6 +191,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       unsubBusiness();
       unsubWebsite();
       unsubTestimonials();
+      unsubBlogs();
     };
   }, []);
 
@@ -198,6 +220,12 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
         ? liveGallery
         : DEFAULT_GALLERY_ITEMS
       : DEFAULT_GALLERY_ITEMS;
+
+  // Show starter editorial articles until the owner publishes or manages live posts in /admin
+  const blogs =
+    liveBlogs !== null && liveBlogs.length > 0
+      ? liveBlogs
+      : DEFAULT_BLOG_POSTS;
 
   // Keep document title, meta tags, and favicon synced with websiteSettings
   useEffect(() => {
@@ -228,6 +256,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
         categories,
         products,
         gallery,
+        blogs,
         homepage,
         business,
         website,
@@ -235,6 +264,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
         hasLiveCategories: Boolean(liveCategories && liveCategories.length > 0),
         hasLiveProducts: Boolean(liveProducts && liveProducts.length > 0),
         hasLiveGallery: Boolean(liveGallery && liveGallery.length > 0),
+        hasLiveBlogs: Boolean(liveBlogs && liveBlogs.length > 0),
       }}
     >
       {children}

@@ -1,5 +1,6 @@
 import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
+  DEFAULT_BLOG_POSTS,
   DEFAULT_BUSINESS_SETTINGS,
   DEFAULT_CATEGORIES,
   DEFAULT_GALLERY_ITEMS,
@@ -49,6 +50,15 @@ export async function seedInitialShowroomDatabase(options?: {
     });
   }
 
+  for (const post of DEFAULT_BLOG_POSTS) {
+    const { id, ...rest } = post;
+    baseBatch.set(doc(db, 'blogs', id), {
+      ...rest,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
   await baseBatch.commit();
 
   if (includeSampleProducts) {
@@ -67,4 +77,17 @@ export async function seedSampleProductsOnly(): Promise<void> {
     });
   }
   await productsBatch.commit();
+}
+
+export async function seedStarterBlogsOnly(): Promise<void> {
+  const blogsBatch = writeBatch(db);
+  for (const post of DEFAULT_BLOG_POSTS) {
+    const { id, ...rest } = post;
+    blogsBatch.set(doc(db, 'blogs', id), {
+      ...rest,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+  await blogsBatch.commit();
 }

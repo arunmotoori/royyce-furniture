@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { label: 'About Us', to: '/about' },
   { label: 'Collections', to: '/collections' },
   { label: 'Gallery', to: '/gallery' },
+  { label: 'Blogs', to: '/blog' },
   { label: 'Contact Us', to: '/contact' },
 ];
 

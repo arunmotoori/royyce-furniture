@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
   Database,
   FolderOpen,
@@ -16,6 +17,7 @@ import { AdminProductWithPrice, Category } from '../../../types/royyce';
 interface DashboardOverviewProps {
   products: AdminProductWithPrice[];
   categories: Category[];
+  blogsCount?: number;
   onNavigate: (tab: string) => void;
   onQuickAddProduct: () => void;
   onRefresh: () => Promise<void>;
@@ -24,6 +26,7 @@ interface DashboardOverviewProps {
 export function DashboardOverview({
   products,
   categories,
+  blogsCount = 0,
   onNavigate,
   onQuickAddProduct,
   onRefresh,
@@ -46,6 +49,7 @@ export function DashboardOverview({
     { label: 'Out of Stock', value: outOfStockCount },
     { label: 'Total Categories', value: categories.length },
     { label: 'Featured Products', value: featuredCount },
+    { label: 'Blog Articles', value: blogsCount },
   ];
 
   const handleInitializeDatabase = async (includeSampleProducts: boolean) => {
@@ -257,6 +261,17 @@ export function DashboardOverview({
               <div>
                 <p className="text-sm font-semibold text-[#151719]">Manage Categories</p>
                 <p className="text-xs text-[#383A3D]/75">Reorder, edit imagery, or add collections</p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('blogs')}
+              className="w-full flex items-center gap-3 p-3 border border-[#151719]/10 hover:border-[#B89B54] text-left transition-colors cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4 text-[#8C7032]" />
+              <div>
+                <p className="text-sm font-semibold text-[#151719]">Manage Blog Articles</p>
+                <p className="text-xs text-[#383A3D]/75">Publish interior guides and care articles</p>
               </div>
             </button>
             <button

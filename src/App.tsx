@@ -7,6 +7,8 @@ import { AuthProvider } from './context/AuthContext';
 import { StorefrontProvider } from './context/StorefrontContext';
 import { AboutPage } from './pages/AboutPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { BlogDetailPage } from './pages/BlogDetailPage';
+import { BlogListPage } from './pages/BlogListPage';
 import { CollectionsPage } from './pages/CollectionsPage';
 import { ContactPage } from './pages/ContactPage';
 import { GalleryPage } from './pages/GalleryPage';
@@ -111,6 +113,22 @@ export default function App() {
               element={
                 <PublicLayout>
                   <GalleryPage />
+                </PublicLayout>
+              }
+            />
+            <Route
+              path="/blog"
+              element={
+                <PublicLayout>
+                  <BlogListPage />
+                </PublicLayout>
+              }
+            />
+            <Route
+              path="/blog/:slug"
+              element={
+                <PublicLayout>
+                  <BlogDetailPage />
                 </PublicLayout>
               }
             />

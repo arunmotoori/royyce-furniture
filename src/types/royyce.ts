@@ -127,3 +127,34 @@ export interface WebsiteSettings {
   cataloguePageSize: number;
   updatedAt?: unknown;
 }
+
+export type BlogCategory =
+  | 'Interior Design'
+  | 'Furniture Care'
+  | 'Buying Guides'
+  | 'Showroom News';
+
+export const BLOG_CATEGORIES: BlogCategory[] = [
+  'Interior Design',
+  'Buying Guides',
+  'Furniture Care',
+  'Showroom News',
+];
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  category: BlogCategory;
+  excerpt: string;
+  content: string;
+  coverImage: string;
+  authorName: string;
+  readTime: string;
+  tags: string[];
+  publicationStatus: PublicationStatus;
+  isFeatured: boolean;
+  publishedDate: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}

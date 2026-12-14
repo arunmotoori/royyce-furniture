@@ -1,4 +1,5 @@
 import {
+  BlogPost,
   BusinessSettings,
   Category,
   GalleryItem,
@@ -396,3 +397,91 @@ export const DEFAULT_GALLERY_ITEMS: GalleryItem[] = [
     isVisible: true,
   },
 ];
+
+export const DEFAULT_BLOG_POSTS: BlogPost[] = [
+  {
+    id: 'choosing-right-sectional-sofa-hyderabad-homes',
+    title: 'How to Choose the Right Sectional Sofa for Spacious Hyderabad Living Rooms',
+    slug: 'choosing-right-sectional-sofa-hyderabad-homes',
+    category: 'Buying Guides',
+    excerpt:
+      'Proportion, upholstery texture, and traffic flow considerations when selecting an L-shaped or curved sofa for contemporary residences in Tellapur and West Hyderabad.',
+    content: `Selecting a centrepiece sofa for a large living room begins long before comparing fabric swatches. The most inviting living spaces achieve quiet equilibrium between architectural scale, clear circulation paths, and tactile seating comfort.
+
+## 1. Measure Circulation Before Seat Depth
+Leave at least 75 to 90 centimetres of clear walking space around your sectional chaise and centre table. In open-plan apartments and villas around Tellapur and the Financial District, an L-shaped sofa with a floating back profile naturally zones the lounge area from the dining room without obstructing sightlines.
+
+## 2. Match Upholstery to Light and Climate
+Hyderabad enjoys bright natural light throughout most of the year. Performance matte velvets, tight-weave bouclé, and breathable linen blends resist sun fade while staying cool to the touch.
+- Choose warm charcoal, espresso, or walnut tones to anchor sunlit double-height rooms.
+- Layer warm ivory or champagne bouclé against darker timber panelling and brass accents for contrast.
+- Pair deep seating with supportive feather-wrap or high-resilience pocket cushioning so the silhouette holds its tailored line over years of daily use.
+
+## 3. Experience Cushion Ergonomics in Person
+Photographs communicate silhouette, yet only sitting reveals seat pitch, lumbar angle, and armrest height. At our Space Station Road showroom in Tellapur, our specialists help homeowners test cushion firmness side by side and customize chaise orientation, dimensions, and upholstery finishes to your floor plan.`,
+    coverImage: HERO_LIVING_ROOM_URL,
+    authorName: 'Royyce Design Team',
+    readTime: '4 min read',
+    tags: ['Living Room', 'Sectional Sofas', 'Hyderabad Homes'],
+    publicationStatus: 'Published',
+    isFeatured: true,
+    publishedDate: '2026-12-01',
+  },
+  {
+    id: 'caring-for-travertine-stone-and-walnut-dining-tables',
+    title: 'Caring for Honed Travertine & Solid Walnut Dining Ensembles',
+    slug: 'caring-for-travertine-stone-and-walnut-dining-tables',
+    category: 'Furniture Care',
+    excerpt:
+      'Simple weekly rituals and preventive habits that keep natural Italian travertine slabs and dark walnut pedestals looking museum-grade for decades.',
+    content: `Natural travertine marble and kiln-dried walnut bring organic warmth and unmistakable presence to formal dining rooms. Because both materials are genuine natural surfaces rather than synthetic laminates, mindful everyday care preserves their patina gracefully.
+
+## Everyday Habits for Natural Travertine
+Honed travertine has a velvety matte finish with natural mineral pores. Unlike glossy lacquer, it rewards gentle care:
+- Wipe spills promptly with a soft damp microfibre cloth, especially acidic liquids such as citrus, coffee, or wine.
+- Use pH-neutral stone cleaners rather than vinegar, bleach, or abrasive kitchen sprays.
+- Place woven linen or leather placemats beneath hot serving platters to shield the stone from sudden thermal shock.
+
+## Preserving Smoked Oak & Walnut Finishes
+Solid timber and architectural veneers respond best to stable indoor humidity and soft dusting. Dust weekly along the grain with a dry cloth, keep dining tables out of harsh direct afternoon glare where possible, and condition saddle-leather dining chairs twice a year with a neutral leather balm.
+
+## Bespoke Dining Consultation
+Visit Royyce Furniture in Tellapur to inspect stone veining, pedestal proportions, and matching dining chairs tailored for six-, eight-, or ten-seater layouts.`,
+    coverImage: DINING_PHOTO_URL,
+    authorName: 'Royyce Craft Specialists',
+    readTime: '5 min read',
+    tags: ['Dining Tables', 'Travertine Care', 'Walnut Furniture'],
+    publicationStatus: 'Published',
+    isFeatured: true,
+    publishedDate: '2026-11-18',
+  },
+  {
+    id: 'curating-calm-luxury-master-bedroom-suite',
+    title: 'Curating a Calm Master Bedroom Suite: Beds, Wardrobes & Layered Curtains',
+    slug: 'curating-calm-luxury-master-bedroom-suite',
+    category: 'Interior Design',
+    excerpt:
+      'How coordinated fluted headboards, bronze-glass wardrobes, ergonomic mattresses, and double-layered window drapery create hotel-calibre serenity at home.',
+    content: `A truly restorative bedroom relies on visual quietness and thoughtful material continuity. Rather than treating the bed, mattress, wardrobe, and curtains as isolated purchases, designing them as one cohesive suite transforms how the room feels at dawn and dusk.
+
+## Anchor the Room With Architectural Texture
+Channel-tufted and vertical fluted velvet headboards soften acoustic echo while adding quiet vertical rhythm behind the bed. Pairing charcoal or sandstone upholstery with smoked walnut bedside tables keeps the palette grounded and restful.
+
+## Pair the Frame With the Right Mattress
+Supportive sleep begins beneath the upholstery. Whether you prefer firmer orthopedic zoning or medium-plush pocket-spring responsiveness, testing mattress support directly on a comparable slatted platform helps align spinal comfort before delivery.
+
+## Coordinate Wardrobes and Architectural Drapery
+- Bronze-tinted glass wardrobes with warm interior LED strips double as architectural lighting in dressing areas.
+- Full-height sheer plus blackout curtains frame bedroom balconies cleanly while regulating midday heat and glare.
+
+Our Tellapur showroom brings bespoke beds, ergonomic mattresses, fluted wardrobes, and custom window curtains together under one roof seven days a week.`,
+    coverImage: BEDS_PHOTO_URL,
+    authorName: 'Royyce Design Team',
+    readTime: '4 min read',
+    tags: ['Bedroom Design', 'Wardrobes', 'Curtains'],
+    publicationStatus: 'Published',
+    isFeatured: false,
+    publishedDate: '2026-11-05',
+  },
+];
+

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, doc, getDoc, getDocs, limit, query } from 'firebase/firestore';
 import {
+  BookOpen,
   Building2,
   ExternalLink,
   FileText,
@@ -24,9 +25,10 @@ import {
   DEFAULT_WEBSITE_SETTINGS,
 } from '../../data/defaults';
 import { db, handleFirestoreError, OperationType } from '../../lib/firebase';
-import { seedInitialShowroomDatabase } from '../../lib/seedDatabase';
+import { seedInitialShowroomDatabase, seedStarterBlogsOnly } from '../../lib/seedDatabase';
 import {
   AdminProductWithPrice,
+  BlogPost,
   BusinessSettings,
   Category,
   GalleryItem,
@@ -36,6 +38,7 @@ import {
 } from '../../types/royyce';
 import { AdminLogin } from './AdminLogin';
 import { AboutManager } from './sections/AboutManager';
+import { BlogsManager } from './sections/BlogsManager';
 import { BusinessInfoManager } from './sections/BusinessInfoManager';
 import { CategoriesManager } from './sections/CategoriesManager';
 import { DashboardOverview } from './sections/DashboardOverview';
@@ -49,6 +52,7 @@ type AdminTab =
   | 'products'
   | 'categories'
   | 'gallery'
+  | 'blogs'
   | 'homepage'
   | 'about'
   | 'business'
@@ -59,6 +63,7 @@ const SIDEBAR_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ 
   { id: 'products', label: 'Products', icon: Package },
   { id: 'categories', label: 'Categories', icon: FolderOpen },
   { id: 'gallery', label: 'Gallery', icon: Image },
+  { id: 'blogs', label: 'Blogs', icon: BookOpen },
   { id: 'homepage', label: 'Homepage Management', icon: Home },
   { id: 'about', label: 'About Us Management', icon: FileText },
   { id: 'business', label: 'Business Information', icon: Building2 },
@@ -75,9 +80,11 @@ export function AdminDashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [initBanner, setInitBanner] = useState<string | null>(null);
   const autoSeedTriggeredRef = React.useRef(false);
+  const blogsAutoSeedTriggeredRef = React.useRef(false);
   const [products, setProducts] = useState<AdminProductWithPrice[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [homepage, setHomepage] = useState<HomepageContent>(DEFAULT_HOMEPAGE_CONTENT);
   const [business, setBusiness] = useState<BusinessSettings>(DEFAULT_BUSINESS_SETTINGS);
   const [website, setWebsite] = useState<WebsiteSettings>(DEFAULT_WEBSITE_SETTINGS);
@@ -88,12 +95,13 @@ export function AdminDashboardPage() {
     setLoadingData(true);
     setLoadError(null);
     try {
-      const [prodSnap, priceSnap, catSnap, galSnap, homeSnap, bizSnap, webSnap, testSnap] =
+      const [prodSnap, priceSnap, catSnap, galSnap, blogSnap, homeSnap, bizSnap, webSnap, testSnap] =
         await Promise.all([
           getDocs(query(collection(db, 'products'), limit(200))),
           getDocs(query(collection(db, 'productPricing'), limit(200))),
           getDocs(query(collection(db, 'categories'), limit(100))),
           getDocs(query(collection(db, 'gallery'), limit(150))),
+          getDocs(query(collection(db, 'blogs'), limit(100))),
           getDoc(doc(db, 'homepage', 'main')),
           getDoc(doc(db, 'businessSettings', 'main')),
           getDoc(doc(db, 'websiteSettings', 'main')),
@@ -112,11 +120,35 @@ export function AdminDashboardPage() {
       if (isFreshEmptyDb && !autoSeedTriggeredRef.current) {
         autoSeedTriggeredRef.current = true;
         await seedInitialShowroomDatabase({ includeSampleProducts: true });
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('royyce_starter_blogs_seeded_v1', '1');
+        }
         setInitBanner(
-          'Initialized your showroom database with 10 furniture categories, 8 starter products, 7 gallery photos, and Royyce Furniture business details.'
+          'Initialized your showroom database with 10 furniture categories, 8 starter products, 7 gallery photos, 3 blog articles, and Royyce Furniture business details.'
         );
         await loadAdminData();
         return;
+      }
+
+      const blogsSeededFlag =
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem('royyce_starter_blogs_seeded_v1') === '1';
+
+      if (blogSnap.empty && !blogsAutoSeedTriggeredRef.current && !blogsSeededFlag) {
+        blogsAutoSeedTriggeredRef.current = true;
+        await seedStarterBlogsOnly();
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('royyce_starter_blogs_seeded_v1', '1');
+        }
+        setInitBanner(
+          'Synced the 3 starter blog articles into your Owner Console so you can edit, draft, or delete them.'
+        );
+        await loadAdminData();
+        return;
+      }
+
+      if (!blogSnap.empty && typeof window !== 'undefined') {
+        window.localStorage.setItem('royyce_starter_blogs_seeded_v1', '1');
       }
 
       const priceLookup: Record<string, string> = {};
@@ -140,6 +172,11 @@ export function AdminDashboardPage() {
         galSnap.docs
           .map((d) => ({ id: d.id, ...(d.data() as Omit<GalleryItem, 'id'>) }))
           .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+      );
+      setBlogs(
+        blogSnap.docs
+          .map((d) => ({ id: d.id, ...(d.data() as Omit<BlogPost, 'id'>) }))
+          .sort((a, b) => (b.publishedDate || '').localeCompare(a.publishedDate || ''))
       );
       if (homeSnap.exists()) {
         setHomepage({ ...DEFAULT_HOMEPAGE_CONTENT, ...(homeSnap.data() as Partial<HomepageContent>) });
@@ -327,6 +364,7 @@ export function AdminDashboardPage() {
                 <DashboardOverview
                   products={products}
                   categories={categories}
+                  blogsCount={blogs.length}
                   onNavigate={(tab) => setActiveTab(tab as AdminTab)}
                   onQuickAddProduct={() => {
                     setActiveTab('products');
@@ -352,6 +390,9 @@ export function AdminDashboardPage() {
               )}
               {activeTab === 'gallery' && (
                 <GalleryManager items={gallery} onRefresh={loadAdminData} />
+              )}
+              {activeTab === 'blogs' && (
+                <BlogsManager blogs={blogs} onRefresh={loadAdminData} />
               )}
               {activeTab === 'homepage' && (
                 <HomepageManager

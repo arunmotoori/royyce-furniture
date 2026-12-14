@@ -42,7 +42,9 @@ const WHY_CHOOSE_PILLARS = [
 ];
 
 export function HomePage() {
-  const { business, categories, homepage, products, testimonials, hasLiveProducts } = useStorefront();
+  const { business, blogs, categories, homepage, products, testimonials, hasLiveProducts } = useStorefront();
+
+  const latestBlogs = blogs.slice(0, 3);
 
   const featuredCategories = (() => {
     if (homepage.featuredCategoryIds?.length) {
@@ -303,6 +305,74 @@ export function HomePage() {
                     ) : null}
                   </footer>
                 </blockquote>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Editorial Blogs Preview */}
+      {latestBlogs.length > 0 && (
+        <section className="py-20 lg:py-24 bg-white border-t border-[#151719]/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+              <div>
+                <p className="text-xs tracking-[0.2em] uppercase text-[#8C7032] font-semibold mb-2">
+                  Showroom Journal
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl text-[#151719] font-semibold">
+                  Design Guides &amp; Furniture Care
+                </h2>
+              </div>
+              <Link
+                to="/blog"
+                className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.14em] uppercase text-[#151719] hover:text-[#8C7032] transition-colors whitespace-nowrap"
+              >
+                <span>Read All Articles</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {latestBlogs.map((post) => (
+                <article
+                  key={post.id}
+                  className="group bg-[#F2EEE5]/45 border border-[#151719]/10 flex flex-col overflow-hidden"
+                >
+                  <Link
+                    to={`/blog/${post.slug}`}
+                    className="relative aspect-[4/3] bg-[#151719] overflow-hidden block"
+                  >
+                    <SmartImage
+                      src={post.coverImage}
+                      alt={post.title}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      fallbackLabel={post.title}
+                    />
+                  </Link>
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                      <p className="text-xs uppercase tracking-wider text-[#8C7032] font-semibold mb-2">
+                        {post.category} · {post.readTime}
+                      </p>
+                      <Link to={`/blog/${post.slug}`} className="block">
+                        <h3 className="font-display text-xl text-[#151719] font-semibold leading-snug mb-2.5 group-hover:text-[#8C7032] transition-colors">
+                          {post.title}
+                        </h3>
+                      </Link>
+                      <p className="text-sm text-[#383A3D] leading-relaxed line-clamp-2 mb-5">
+                        {post.excerpt}
+                      </p>
+                    </div>
+                    <Link
+                      to={`/blog/${post.slug}`}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#151719] group-hover:text-[#8C7032] transition-colors pt-3 border-t border-[#151719]/10"
+                    >
+                      <span>Read Article</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                    </Link>
+                  </div>
+                </article>
               ))}
             </div>
           </div>

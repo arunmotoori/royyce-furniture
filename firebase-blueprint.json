@@ -238,6 +238,46 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["fileName", "mimeType", "dataUrl", "uploadedBy", "createdAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Showroom editorial article, interior design guide, or furniture care post.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "category": {
+          "type": "string",
+          "enum": ["Interior Design", "Furniture Care", "Buying Guides", "Showroom News"]
+        },
+        "excerpt": { "type": "string", "maxLength": 400 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 15000 },
+        "coverImage": { "type": "string", "maxLength": 500 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "readTime": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "tags": { "type": "array" },
+        "publicationStatus": { "type": "string", "enum": ["Published", "Draft"] },
+        "isFeatured": { "type": "boolean" },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "slug",
+        "category",
+        "excerpt",
+        "content",
+        "coverImage",
+        "authorName",
+        "readTime",
+        "tags",
+        "publicationStatus",
+        "isFeatured",
+        "publishedDate",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -280,6 +320,10 @@
     "/mediaAssets/{assetId}": {
       "schema": { "$ref": "#/entities/MediaAsset" },
       "description": "Compressed uploaded image payloads managed by admin."
+    },
+    "/blogs/{blogId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Showroom editorial journal posts and furniture buying guides."
     }
   }
 }
